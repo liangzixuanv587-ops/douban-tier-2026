@@ -1,0 +1,14 @@
+# HTML 页面不强缓存，确保每次发布后用户刷新即见新版
+/
+  Cache-Control: no-cache
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+
+/index.html
+  Cache-Control: no-cache
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+
+# 静态抠图素材长期强缓存，零流量消耗
+/assets/stars/*
+  Cache-Control: public, max-age=31536000, immutable

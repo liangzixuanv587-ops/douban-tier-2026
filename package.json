@@ -1,0 +1,17 @@
+{
+  "name": "douban-tier-2026",
+  "version": "1.0.0",
+  "private": true,
+  "description": "2026 年度豆瓣观影锐评 · 从夯到拉（支持本地 Node 运行与 Cloudflare Pages 零成本公网部署）",
+  "scripts": {
+    "start": "node server.js 18430",
+    "cf:login": "npx wrangler login",
+    "cf:whoami": "npx wrangler whoami",
+    "cf:dev": "npx wrangler pages dev public --port 8788",
+    "cf:deploy": "npx wrangler pages deploy public --project-name=douban-tier-2026",
+    "cf:deploy:preview": "npx wrangler pages deploy public --project-name=douban-tier-2026 --branch=preview"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

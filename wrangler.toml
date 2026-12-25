@@ -1,0 +1,6 @@
+# Cloudflare Pages 配置文件（零付费免费版可用）
+# 静态前端目录：public/
+# 边缘接口目录：functions/api/*（由 Wrangler / GitHub 集成自动识别并编译）
+name = "douban-tier-2026"
+compatibility_date = "2026-12-25"
+pages_build_output_dir = "public"

@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0b0e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>2026 年度豆瓣观影锐评 · 从夯到拉</title>
+  <link rel="stylesheet" href="/assets/standby-stage.css?v=17" />
+  <link rel="stylesheet" href="/styles.css?v=17" />
+</head>
+<body class="act-idle">
+  <div class="bg-ambient" aria-hidden="true"></div>
+
+  <!-- ===================================================================== -->
+  <!-- UNIFIED INTEGRAL GROWING HERO RIBBON CANVAS (Brand Palette Only)      -->
+  <!-- Grows seamlessly with integrated arrowhead -> stays crisp under glass -->
+  <!-- ===================================================================== -->
+  <canvas id="grandRibbonCanvas" class="grand-ribbon-canvas" aria-hidden="true"></canvas>
+
+  <!-- ===================================================================== -->
+  <!-- MODULAR FRAME MATRIX WIPE OVERLAY (Act 1 -> Act 2 cyber frame wipe)   -->
+  <!-- ===================================================================== -->
+  <div id="matrixWipeOverlay" class="matrix-wipe-overlay hidden" aria-hidden="true"></div>
+
+  <!-- ===================================================================== -->
+  <!-- PAGE 1 (ACT 1): STANDBY IDLE SCREEN (Endless 60fps Twisted Glass)     -->
+  <!-- ===================================================================== -->
+  <section id="stageIdle" class="stage-idle" aria-label="主页待机画面">
+    <div id="standbyStageMount" class="standby-mount"></div>
+
+    <!-- Ultra-soft full-bleed feathered blur field (ZERO visible oval edge!) -->
+    <div id="idleBlurField" class="idle-blur-field" aria-hidden="true"></div>
+
+    <!-- Foreground Copy + Single Circulating-Light Input Box -->
+    <div id="idleForeground" class="idle-foreground">
+      <div class="idle-copy">
+        <h1 class="idle-headline-1">老老实实等官方报告，很枯燥吧</h1>
+        <p class="idle-headline-2">
+          输入id，排出你的“从<span class="hl-hang">夯</span>到<span class="hl-la">拉</span>”
+        </p>
+      </div>
+
+      <form id="idleForm" class="idle-input-shell" autocomplete="off">
+        <div class="idle-beam-ring" aria-hidden="true"></div>
+        <div class="idle-beam-inner">
+          <span class="idle-douban-dot" title="豆瓣 ID">豆</span>
+          <input
+            type="text"
+            id="idleUidInput"
+            placeholder="输入你的豆瓣 ID 或个人主页链接..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="submit" id="idleSubmitBtn" class="idle-go-btn" aria-label="开始拉取">
+            <span>开排</span>
+            <span class="idle-go-arrow">→</span>
+          </button>
+        </div>
+      </form>
+
+      <div class="idle-sub-links">
+        <label class="idle-year-chip" title="选择要拉取的观影年份">
+          <span>年份</span>
+          <select id="idleYearSelect">
+            <option value="2026" selected>2026</option>
+            <option value="2025">2025</option>
+            <option value="2024">2024</option>
+            <option value="all">全部</option>
+          </select>
+        </label>
+        <button type="button" id="idleResumeBtn" class="idle-text-link hidden">继续上次排榜 ↗</button>
+        <button type="button" id="idleDemoBtn" class="idle-text-link">先用 2026 示例片单体验 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- PAGE 2 (ACT 2): 3D FLOATING PARTICLE "夯"/"拉" + BILINGUAL ELLIPSIS   -->
+  <!-- ===================================================================== -->
+  <section id="stageLoading" class="stage-loading hidden" aria-label="拉取观影数据加载页">
+    <canvas id="particleWordCanvas" class="particle-word-canvas"></canvas>
+
+    <div class="loading-question-wrap">
+      <h2 class="loading-question-zh">
+        <span class="lq-hang">夯</span>还是<span class="lq-la">拉</span>，这是个问题<span id="loadingDotsZh" class="loading-dots">...</span>
+      </h2>
+      <p class="loading-question-en">
+        <span class="lq-hang-en">Hang</span> or <span class="lq-la-en">La</span>, that is the question<span id="loadingDotsEn" class="loading-dots">...</span>
+      </p>
+      <div class="loading-sub-meta">
+        <span id="loadingStatusText" class="loading-status-text">正在连接豆瓣观影档案</span>
+        <button type="button" id="loadingCancelBtn" class="loading-cancel-btn">返回主页</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- PAGE 3 (ACT 3): MAIN TIER BOARD (LIVE FROSTED GLASS Z-AXIS DROP-IN)   -->
+  <!-- ===================================================================== -->
+  <div id="stageBoard" class="app-shell stage-board hidden">
+    <!-- FIXED TOP DOCK (Desktop: fixed top | Portrait: moves inside scroll flow & dissolves under top blur veil) -->
+    <div class="fixed-header-dock" id="fixedHeaderDock">
+      <header class="hero-header z-drop-item" style="--drop-i: 0;">
+        <div class="hero-top-row">
+          <div class="station-kicker" id="kickerBadge" title="点击修改观察站名称">
+            <span class="pulse-dot"></span>
+            <span id="kickerText" contenteditable="true" spellcheck="false">豆瓣观影 · 年度观察站</span>
+          </div>
+
+          <div class="hero-top-right">
+            <div class="profile-chip" id="profileChip">
+              <img id="profileAvatar" class="profile-avatar hidden" alt="头像" />
+              <span id="profileLabel">演示片单模式 · 输入豆瓣 ID 拉取你的观影</span>
+            </div>
+            <button type="button" id="backHomeBtn" class="icon-btn" title="回到主页待机画面" aria-label="回到主页">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 10.5L12 3l9 7.5"></path>
+                <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+              </svg>
+            </button>
+            <button type="button" id="settingsBtn" class="gear-btn" title="显示与交互设置" aria-label="设置">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51.2.09.42.14.65.14H21a2 2 0 1 1 0 4h-.09c-.66 0-1.26.39-1.51 1z"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="hero-main-row">
+          <div class="hero-title-stage">
+            <div class="hero-bg-art" aria-hidden="true">
+              <span class="bg-char-hang">夯</span>
+              <svg class="bg-winding-arrow" viewBox="0 0 210 78" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="hangLaGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+                    <stop offset="0%" stop-color="#d8ff3e" />
+                    <stop offset="52%" stop-color="#f7aa34" />
+                    <stop offset="100%" stop-color="#ff3b30" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M 10 46 C 32 10, 62 12, 74 44 C 84 70, 62 72, 60 52 C 58 26, 98 14, 128 40 C 148 58, 170 48, 194 34"
+                  stroke="url(#hangLaGrad)"
+                  stroke-width="8.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M 176 22 L 198 32 L 184 52"
+                  stroke="#ff3b30"
+                  stroke-width="8.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span class="bg-char-la">拉</span>
+            </div>
+
+            <div class="hero-fg-copy">
+              <h1 class="hero-title">
+                <span class="title-prefix" id="titlePrefix" contenteditable="true" spellcheck="false" title="点击可自定义主标题">2026 年度电影锐评</span>
+              </h1>
+              <p class="hero-tagline" id="heroTagline" contenteditable="true" spellcheck="false" title="点击可自定义副标语">老老实实等官方报告，很枯燥吧？</p>
+            </div>
+          </div>
+
+          <div class="view-toggles">
+            <div class="hero-hint">
+              <span class="hint-icon">⇅</span>
+              <span>拖动海报换档 · 点击看锐评</span>
+            </div>
+            <button type="button" id="expandAllTiersBtn" class="expand-all-btn" title="暂时展开所有段位高度，一览全部影片">
+              <span id="expandAllIcon">⤢</span>
+              <span id="expandAllText">一键展开全部</span>
+            </button>
+            <div class="size-switcher" role="group" aria-label="海报尺寸">
+              <button type="button" class="size-btn poster-size-btn" data-size="sm">紧凑</button>
+              <button type="button" class="size-btn poster-size-btn active" data-size="md">标准</button>
+              <button type="button" class="size-btn poster-size-btn" data-size="lg">大图</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Control Bar: Desktop single-row | Portrait dual inputs (ID + Pool Movie Search!) -->
+      <section class="control-bar z-drop-item" id="controlBar" style="--drop-i: 1;" aria-label="豆瓣拉取与搜索栏">
+        <div class="control-main">
+          <!-- Input 1: Douban ID -->
+          <div class="input-group uid-group">
+            <span class="input-prefix">豆瓣</span>
+            <input
+              type="text"
+              id="uidInput"
+              placeholder="输入豆瓣 ID 或主页链接（如 ahbei）"
+              autocomplete="off"
+            />
+          </div>
+
+          <!-- Input 2 (Portrait / Mobile Mode): Live Pool Movie Search beside ID input -->
+          <div class="input-group mobile-pool-search-group">
+            <span class="input-prefix search-prefix">搜片</span>
+            <input
+              type="search"
+              id="mobilePoolSearchInput"
+              placeholder="搜备选池电影..."
+              autocomplete="off"
+            />
+          </div>
+
+          <select id="yearSelect" class="ctrl-select" title="选择观影年份">
+            <option value="2026" selected>2026 年</option>
+            <option value="2025">2025 年</option>
+            <option value="2024">2024 年</option>
+            <option value="2023">2023 年</option>
+            <option value="all">全部年份</option>
+          </select>
+
+          <select id="subtypeSelect" class="ctrl-select" title="筛选影视类型">
+            <option value="movie">仅电影</option>
+            <option value="all" selected>全部影视</option>
+            <option value="tv">仅剧集</option>
+          </select>
+
+          <button type="button" id="fetchBtn" class="btn btn-primary">
+            <span class="btn-icon">⚡</span>
+            <span id="fetchBtnText">拉取观影数据</span>
+          </button>
+
+          <button type="button" id="toggleAdvancedBtn" class="btn btn-ghost" title="Cookie / 状态 / 强制刷新">
+            高级
+          </button>
+
+          <button type="button" id="addMovieBtn" class="btn btn-subtle" title="搜索豆瓣补片或本地上传海报">
+            + 补片
+          </button>
+        </div>
+
+        <!-- Collapsible Advanced Options -->
+        <div class="advanced-panel hidden" id="advancedPanel">
+          <div class="advanced-grid">
+            <div class="adv-field adv-cookie">
+              <label for="cookieInput">豆瓣 Cookie（可选，仅在账号私密或触发风控时填写，不会保存至磁盘）</label>
+              <input type="password" id="cookieInput" placeholder="粘贴浏览器中的 dbcl2=...; bid=... 等 Cookie 字符串" autocomplete="off" />
+            </div>
+            <div class="adv-field">
+              <label for="statusSelect">豆瓣状态</label>
+              <select id="statusSelect" class="ctrl-select">
+                <option value="done" selected>看过 (collect)</option>
+                <option value="doing">在看 (do)</option>
+                <option value="mark">想看 (wish)</option>
+              </select>
+            </div>
+            <div class="adv-field adv-checks">
+              <label class="check-inline">
+                <input type="checkbox" id="forceRefreshCheck" />
+                <span>跳过本地缓存强制重拉</span>
+              </label>
+              <div class="adv-quick-actions">
+                <button type="button" id="loadDemoBtn" class="btn btn-mini">载入演示片单</button>
+                <button type="button" id="addTierBtn" class="btn btn-mini">+ 新增段位</button>
+                <button type="button" id="resetTiersConfigBtn" class="btn btn-mini">恢复默认段位</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Streaming Fetch Progress Bar -->
+        <div class="progress-panel hidden" id="progressPanel">
+          <div class="progress-meta">
+            <span id="progressText">准备连接豆瓣...</span>
+            <span id="progressCount">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- WORKSPACE MAIN: Desktop = Vertical Stack | Portrait = Scrollable Left (Header+Tiers) + Fixed L-Shaped Right Pool & Bottom Dock -->
+    <div class="workspace-main" id="workspaceMain">
+      <div class="left-board-col" id="leftBoardCol">
+        <!-- MIDDLE / LEFT SCROLLABLE TIER VIEWPORT -->
+        <div class="board-viewport" id="boardViewport">
+          <div class="board-fade-mask mask-top" id="boardMaskTop" aria-hidden="true"></div>
+          <div class="tier-board-scroll" id="tierBoardScroll">
+            <main class="tier-board" id="tierBoard" aria-label="电影段位榜"></main>
+          </div>
+          <div class="board-fade-mask mask-bottom" id="boardMaskBottom" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <!-- DESKTOP BOTTOM / PORTRAIT RIGHT VERTICAL LEG OF FIXED L-DOCK -->
+      <section class="pool-section z-drop-item" id="poolSection" style="--drop-i: 7;" aria-label="备选池与操作栏">
+        <div class="pool-header">
+          <div class="pool-title-group">
+            <span class="pool-title">备选池</span>
+            <span class="pool-count" id="poolCount">0 部待排</span>
+          </div>
+          <div class="pool-controls" id="poolControlsDesktop">
+            <input type="search" id="poolSearchInput" class="pool-search" placeholder="筛选片名 / 导演 / 类型..." />
+            <select id="poolSortSelect" class="ctrl-select ctrl-select-sm" title="备选池排序">
+              <option value="watchDate">按观看时间</option>
+              <option value="userRating">按我的星级</option>
+              <option value="doubanRating">按豆瓣评分</option>
+              <option value="title">按片名</option>
+            </select>
+            <button type="button" id="resetPoolBtn" class="btn btn-mini" title="把所有已排海报退回备选池">
+              全部退回
+            </button>
+
+            <div class="pool-divider"></div>
+
+            <button type="button" id="autoRankBtn" class="btn btn-mini btn-pool-action" title="按你在豆瓣打的 1~5 星一键初排">
+              ★ 星级预排
+            </button>
+            <button type="button" id="savesBtn" class="btn btn-mini btn-pool-action" title="保存、读取或导入导出段位表">
+              存档
+            </button>
+            <button type="button" id="exportPngBtn" class="btn btn-mini btn-export" title="生成 2× 高清段位表长图">
+              导出段位图
+            </button>
+            <button type="button" id="togglePoolCollapseBtn" class="btn btn-mini" title="折叠或展开底部备选池以腾出中间空间">
+              收起备选池
+            </button>
+          </div>
+        </div>
+        <div class="pool-grid dropzone" id="poolGrid" data-zone="pool"></div>
+      </section>
+
+      <!-- PORTRAIT ONLY: Bottom Horizontal Leg of Unified L-Shaped Fixed Dock -->
+      <div class="mobile-bottom-dock z-drop-item" id="mobileBottomDock" style="--drop-i: 7;" aria-label="快捷操作区">
+        <div class="mobile-l-row mobile-l-row-top">
+          <button type="button" id="mDockAutoRank" class="m-dock-btn m-dock-btn-accent">★ 预排</button>
+          <button type="button" id="mDockAddMovie" class="m-dock-btn">＋ 补片</button>
+          <button type="button" id="mDockResetPool" class="m-dock-btn">退回</button>
+          <button type="button" id="mDockExpandAll" class="m-dock-btn">⤢ 展开</button>
+          <button type="button" id="mDockSaves" class="m-dock-btn">存档</button>
+        </div>
+        <div class="mobile-l-row mobile-l-row-bottom">
+          <select id="mDockSortSelect" class="ctrl-select ctrl-select-sm dock-sort-select" title="备选池排序">
+            <option value="watchDate">按时间</option>
+            <option value="userRating">按星级</option>
+            <option value="doubanRating">按评分</option>
+            <option value="title">按片名</option>
+          </select>
+          <button type="button" id="mDockExportPng" class="m-dock-btn m-dock-btn-export">导出高清段位图</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Frosted-Glass Hover Review Popover -->
+  <div class="hover-review-popover hidden" id="hoverReviewPopover" role="tooltip" aria-hidden="true">
+    <div class="hrp-head">
+      <div class="hrp-title-row">
+        <span class="hrp-title" id="hrpTitle"></span>
+        <span class="hrp-year" id="hrpYear"></span>
+      </div>
+      <div class="hrp-scores">
+        <span class="hrp-my-stars" id="hrpMyStars"></span>
+        <span class="hrp-douban" id="hrpDouban"></span>
+      </div>
+    </div>
+    <div class="hrp-body" id="hrpBody"></div>
+    <div class="hrp-foot">
+      <span id="hrpDate"></span>
+      <span class="hrp-tip">点击海报可编辑锐评</span>
+    </div>
+  </div>
+
+  <!-- Per-Poster Staggered Flight Overlay (Landscape <-> Portrait Switch) -->
+  <div class="poster-flight-layer" id="posterFlightLayer" aria-hidden="true"></div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <!-- Modal 0: Settings Modal (Gear Entry) -->
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-sm">
+      <button type="button" class="modal-close" data-close="settingsModal" aria-label="关闭">✕</button>
+      <h2 class="modal-heading">⚙ 界面与显示设置</h2>
+      <div class="settings-list">
+        <label class="setting-item">
+          <div class="setting-info">
+            <div class="setting-title">悬浮展示锐评磨砂面板</div>
+            <div class="setting-desc">鼠标停留在电影海报上时，弹出透明磨砂浮窗预览短评与评分</div>
+          </div>
+          <span class="switch-control">
+            <input type="checkbox" id="settingHoverReview" checked />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <label class="setting-item">
+          <div class="setting-info">
+            <div class="setting-title">显示海报星标与「评」徽标</div>
+            <div class="setting-desc">在海报顶部角落展示你的豆瓣打星和短评标记</div>
+          </div>
+          <span class="switch-control">
+            <input type="checkbox" id="settingShowBadges" checked />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+      </div>
+
+      <div class="modal-footer-row">
+        <span class="setting-hint">设置会自动保存在当前浏览器</span>
+        <button type="button" class="btn btn-primary" data-close="settingsModal">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 1: Movie Review & Quick Tier Modal -->
+  <div class="modal-backdrop hidden" id="reviewModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-review">
+      <button type="button" class="modal-close" data-close="reviewModal" aria-label="关闭">✕</button>
+      <div class="review-layout">
+        <div class="review-poster-col">
+          <img id="revPoster" class="review-poster" alt="海报" />
+          <a id="revDoubanLink" class="douban-link hidden" target="_blank" rel="noopener">前往豆瓣条目 ↗</a>
+        </div>
+        <div class="review-info-col">
+          <div class="review-title-line">
+            <h2 id="revTitle"></h2>
+            <span id="revYear" class="meta-pill"></span>
+            <span id="revSubtype" class="meta-pill"></span>
+          </div>
+          <p id="revSubtitle" class="review-subtitle"></p>
+
+          <div class="review-stats-row">
+            <div class="stat-box">
+              <span class="stat-label">豆瓣评分</span>
+              <span id="revDoubanScore" class="stat-val score-gold">-</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">标记时间</span>
+              <span id="revWatchDate" class="stat-val">-</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">我的打星</span>
+              <div class="star-picker" id="revStarPicker"></div>
+            </div>
+          </div>
+
+          <div class="quick-tier-section">
+            <div class="field-label">一键定档</div>
+            <div class="quick-tier-btns" id="revQuickTierBtns"></div>
+          </div>
+
+          <div class="review-comment-section">
+            <label for="revCommentInput" class="field-label">我的年度锐评（自动同步豆瓣短评，可随时编辑）</label>
+            <textarea id="revCommentInput" rows="4" placeholder="写点犀利短评，或记录观影心情..."></textarea>
+          </div>
+
+          <div class="modal-footer-row">
+            <button type="button" id="revDeleteMovieBtn" class="btn btn-danger-ghost">从片单移除</button>
+            <div class="footer-right">
+              <button type="button" class="btn btn-ghost" data-close="reviewModal">取消</button>
+              <button type="button" id="revSaveBtn" class="btn btn-primary">保存锐评</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Edit Tier Modal -->
+  <div class="modal-backdrop hidden" id="tierEditModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-sm">
+      <button type="button" class="modal-close" data-close="tierEditModal" aria-label="关闭">✕</button>
+      <h2 class="modal-heading">自定义段位样式</h2>
+      <div class="form-stack">
+        <div class="form-row">
+          <label for="editTierLabel">段位名称</label>
+          <input type="text" id="editTierLabel" maxlength="10" placeholder="如：夯 / 顶级 / 拉完了" />
+        </div>
+        <div class="form-row">
+          <label for="editTierSub">段位副标题</label>
+          <input type="text" id="editTierSub" maxlength="16" placeholder="如：夯爆了 / 神作候选" />
+        </div>
+        <div class="form-row">
+          <label for="editTierStars">右下角重叠星数（1~5）</label>
+          <select id="editTierStars" class="ctrl-select">
+            <option value="5">5 颗星</option>
+            <option value="4">4 颗星</option>
+            <option value="3">3 颗星</option>
+            <option value="2">2 颗星</option>
+            <option value="1">1 颗星</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>段位配色</label>
+          <div class="color-picker-row">
+            <div class="color-swatches" id="tierColorSwatches"></div>
+            <input type="color" id="editTierColor" class="native-color-input" title="自定义颜色" />
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="check-inline">
+            <input type="checkbox" id="editTierLightText" />
+            <span>使用白色文字（深色/正红背景建议开启）</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer-row">
+        <div class="tier-order-btns">
+          <button type="button" id="moveTierUpBtn" class="btn btn-mini">↑ 上移</button>
+          <button type="button" id="moveTierDownBtn" class="btn btn-mini">↓ 下移</button>
+          <button type="button" id="deleteTierBtn" class="btn btn-danger-ghost btn-mini">删除段位</button>
+        </div>
+        <div class="footer-right">
+          <button type="button" class="btn btn-ghost" data-close="tierEditModal">取消</button>
+          <button type="button" id="saveTierEditBtn" class="btn btn-primary">确定</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Add Movie Modal -->
+  <div class="modal-backdrop hidden" id="addMovieModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-md">
+      <button type="button" class="modal-close" data-close="addMovieModal" aria-label="关闭">✕</button>
+      <h2 class="modal-heading">补充影片到段位榜</h2>
+      <div class="modal-tabs">
+        <button type="button" class="tab-btn active" data-tab="searchTab">搜索豆瓣添加</button>
+        <button type="button" class="tab-btn" data-tab="customTab">手动上传海报</button>
+      </div>
+
+      <div id="searchTab" class="tab-pane active">
+        <div class="search-bar-row">
+          <input type="text" id="doubanSearchInput" placeholder="输入片名搜索豆瓣电影（如：哪吒、沙丘、周处除三害）" />
+          <button type="button" id="doubanSearchBtn" class="btn btn-primary">搜索</button>
+        </div>
+        <div id="doubanSearchResults" class="search-results-list">
+          <div class="empty-tip">输入片名按回车，即可直接抓取豆瓣高清封面加入备选池</div>
+        </div>
+      </div>
+
+      <div id="customTab" class="tab-pane hidden">
+        <div class="form-stack">
+          <div class="form-row">
+            <label for="customTitleInput">影片名称 *</label>
+            <input type="text" id="customTitleInput" placeholder="输入片名" />
+          </div>
+          <div class="form-row-2">
+            <div class="form-row">
+              <label for="customYearInput">年份</label>
+              <input type="text" id="customYearInput" value="2026" />
+            </div>
+            <div class="form-row">
+              <label for="customRatingInput">我的星级 (0-5)</label>
+              <select id="customRatingInput" class="ctrl-select">
+                <option value="5">★★★★★ (5星)</option>
+                <option value="4">★★★★☆ (4星)</option>
+                <option value="3" selected>★★★☆☆ (3星)</option>
+                <option value="2">★★☆☆☆ (2星)</option>
+                <option value="1">★☆☆☆☆ (1星)</option>
+                <option value="0">未打星</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <label for="customPosterFile">上传本地封面图（JPG / PNG / WebP）</label>
+            <div class="upload-row">
+              <input type="file" id="customPosterFile" accept="image/*" />
+              <img id="customPosterPreview" class="upload-preview hidden" alt="预览" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label for="customCommentInput">一句话锐评</label>
+            <input type="text" id="customCommentInput" placeholder="可选" />
+          </div>
+        </div>
+        <div class="modal-footer-row">
+          <span></span>
+          <div class="footer-right">
+            <button type="button" class="btn btn-ghost" data-close="addMovieModal">取消</button>
+            <button type="button" id="customAddSubmitBtn" class="btn btn-primary">添加到备选池</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Save / Load / JSON Import-Export -->
+  <div class="modal-backdrop hidden" id="savesModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-md">
+      <button type="button" class="modal-close" data-close="savesModal" aria-label="关闭">✕</button>
+      <h2 class="modal-heading">段位表存档与备份</h2>
+
+      <div class="save-create-row">
+        <input type="text" id="saveNameInput" placeholder="输入存档名称（如：2026 年度院线完整榜）" />
+        <button type="button" id="saveNowBtn" class="btn btn-primary">保存当前段位表</button>
+      </div>
+
+      <div class="save-io-row">
+        <button type="button" id="exportJsonBtn" class="btn btn-subtle">导出 .json 备份文件</button>
+        <label class="btn btn-subtle file-btn">
+          导入 .json 文件
+          <input type="file" id="importJsonInput" accept=".json,application/json" hidden />
+        </label>
+      </div>
+
+      <div class="field-label" id="savesListLabel" style="margin-top: 14px;">已存档案</div>
+      <div id="savesList" class="saves-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Export High-Res PNG Preview -->
+  <div class="modal-backdrop hidden" id="exportModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-export">
+      <button type="button" class="modal-close" data-close="exportModal" aria-label="关闭">✕</button>
+      <div class="export-header-row">
+        <h2 class="modal-heading" style="margin: 0;">导出高清段位表长图 (2× Retina PNG)</h2>
+      </div>
+
+      <div class="export-options-bar">
+        <label class="compact-export-pill" id="expCompactPill" title="小图标高密度海报墙模式，专为 200~500+ 部重度影迷设计">
+          <input type="checkbox" id="expCompact" />
+          <span class="compact-pill-text">紧凑小图（500+部）</span>
+        </label>
+        <label class="check-inline">
+          <input type="checkbox" id="expShowTitles" checked />
+          <span>显示片名</span>
+        </label>
+        <label class="check-inline">
+          <input type="checkbox" id="expShowStars" />
+          <span>显示星标</span>
+        </label>
+        <label class="check-inline">
+          <input type="checkbox" id="expShowSummary" checked />
+          <span>底部统计</span>
+        </label>
+        <label class="check-inline">
+          <input type="checkbox" id="expIncludePool" />
+          <span>含备选池</span>
+        </label>
+        <label class="inline-select-wrap">
+          <span>每行列数</span>
+          <select id="expColsSelect" class="ctrl-select ctrl-select-sm">
+            <option value="8">8 部/行</option>
+            <option value="10" selected>10 部/行</option>
+            <option value="12">12 部/行</option>
+            <option value="16">16 部/行 (紧凑)</option>
+            <option value="20">20 部/行 (500部推荐)</option>
+            <option value="24">24 部/行 (极密墙)</option>
+          </select>
+        </label>
+
+        <label class="anon-export-pill" id="expAnonPill" title="隐藏真实豆瓣昵称、头像与 ID，替换为「神秘观影客（#42）」">
+          <input type="checkbox" id="expAnonymous" />
+          <span class="anon-pill-icon">🎭</span>
+          <span class="anon-pill-text">匿名导出：<strong>神秘观影客（#42）</strong></span>
+          <span class="anon-pill-switch" aria-hidden="true"></span>
+        </label>
+      </div>
+
+      <div class="export-preview-stage" id="exportPreviewStage">
+        <div class="export-loading" id="exportLoading">正在高清渲染中...</div>
+        <img id="exportPreviewImg" class="export-preview-img hidden" alt="段位表预览图" />
+      </div>
+
+      <div class="modal-footer-row">
+        <span id="exportDimInfo" class="export-dim-info"></span>
+        <div class="footer-right">
+          <button type="button" id="copyPngBtn" class="btn btn-subtle">复制到剪贴板</button>
+          <button type="button" id="downloadPngBtn" class="btn btn-export">下载高清 PNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/assets/standby-stage.js?v=17"></script>
+  <script src="/assets/loading-stage.js?v=17"></script>
+  <script src="/export.js?v=17"></script>
+  <script src="/app.js?v=17"></script>
+</body>
+</html>

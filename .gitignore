@@ -1,0 +1,13 @@
+# 本地缓存、上传图与个人存档（绝不上传到 GitHub / Cloudflare）
+data/
+
+# 依赖与构建工具缓存
+node_modules/
+.wrangler/
+
+# 系统与日志杂项
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*

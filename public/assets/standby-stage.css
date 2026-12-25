@@ -1,0 +1,231 @@
+/* Standalone 60fps Endless Diagonal Center-Skewered Thick Frosted-Glass Poster Array */
+.standby-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 68% 52% at 22% 18%, rgba(216, 255, 62, 0.075), transparent 65%),
+    radial-gradient(ellipse 64% 52% at 80% 82%, rgba(255, 59, 48, 0.085), transparent 65%),
+    radial-gradient(ellipse 56% 44% at 50% 50%, rgba(20, 24, 34, 0.5), #06070a 88%);
+  perspective: 1480px;
+  perspective-origin: 50% 50%;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+}
+
+.standby-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.sp-deck {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/*
+ * Thick 3D Glass Monolith Slab:
+ * Uses layered Z-depth planes + extruded illuminated glass edge bars for unmistakable
+ * acrylic/crystal thickness while keeping slab count sparse (2.5x spacing) so mobile GPUs
+ * stay silky smooth with ZERO Z-fighting flicker!
+ */
+.sp-card {
+  --slab-t: 14px;
+  --slab-half-t: 7px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(160px, 14vw, 206px);
+  height: clamp(234px, 20.4vw, 300px);
+  margin-left: calc(clamp(160px, 14vw, 206px) * -0.5);
+  margin-top: calc(clamp(234px, 20.4vw, 300px) * -0.5);
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+/* Front Crystal Face */
+.sp-face-front {
+  position: absolute;
+  inset: 0;
+  padding: 9px;
+  border-radius: 18px;
+  transform: translateZ(var(--slab-half-t));
+  background: linear-gradient(
+    145deg,
+    rgba(235, 244, 255, 0.28) 0%,
+    rgba(136, 160, 198, 0.14) 54%,
+    rgba(216, 255, 62, 0.11) 100%
+  );
+  box-shadow:
+    inset 0 0 0 1.4px rgba(255, 255, 255, 0.44),
+    0 20px 48px rgba(0, 0, 0, 0.62);
+  overflow: hidden;
+  backface-visibility: visible;
+}
+
+/* Middle Refractive Glass Core Layer */
+.sp-face-mid {
+  position: absolute;
+  inset: 1px;
+  border-radius: 17px;
+  transform: translateZ(0px);
+  background: linear-gradient(
+    145deg,
+    rgba(192, 224, 255, 0.22) 0%,
+    rgba(88, 112, 146, 0.16) 50%,
+    rgba(216, 255, 62, 0.12) 100%
+  );
+  border: 1.5px solid rgba(226, 240, 255, 0.42);
+  pointer-events: none;
+  backface-visibility: visible;
+}
+
+/* Rear Frosted Glass Backing Plate (Creates visible slab depth from every angle!) */
+.sp-face-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  transform: translateZ(calc(var(--slab-half-t) * -1));
+  background: linear-gradient(
+    145deg,
+    rgba(176, 206, 245, 0.26) 0%,
+    rgba(24, 30, 44, 0.72) 48%,
+    rgba(255, 110, 92, 0.14) 100%
+  );
+  border: 1.5px solid rgba(255, 255, 255, 0.34);
+  box-shadow: 0 26px 56px rgba(0, 0, 0, 0.74);
+  pointer-events: none;
+  backface-visibility: visible;
+}
+
+/* Extruded Illuminated Glass Side Walls (True 3D Thickness Along Left / Right / Top / Bottom) */
+.sp-edge-right,
+.sp-edge-left {
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  width: var(--slab-t);
+  pointer-events: none;
+  backface-visibility: visible;
+}
+
+.sp-edge-right {
+  right: calc(var(--slab-half-t) * -1);
+  transform: rotateY(90deg);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(186, 222, 255, 0.42) 38%,
+    rgba(216, 255, 62, 0.28) 72%,
+    rgba(255, 255, 255, 0.56) 100%
+  );
+  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.55);
+}
+
+.sp-edge-left {
+  left: calc(var(--slab-half-t) * -1);
+  transform: rotateY(-90deg);
+  background: linear-gradient(
+    180deg,
+    rgba(220, 236, 255, 0.58) 0%,
+    rgba(130, 162, 208, 0.32) 50%,
+    rgba(255, 130, 112, 0.24) 100%
+  );
+}
+
+.sp-edge-top,
+.sp-edge-bottom {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  height: var(--slab-t);
+  pointer-events: none;
+  backface-visibility: visible;
+}
+
+.sp-edge-top {
+  top: calc(var(--slab-half-t) * -1);
+  transform: rotateX(90deg);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.76) 0%,
+    rgba(216, 255, 62, 0.34) 55%,
+    rgba(255, 255, 255, 0.6) 100%
+  );
+}
+
+.sp-edge-bottom {
+  bottom: calc(var(--slab-half-t) * -1);
+  transform: rotateX(-90deg);
+  background: linear-gradient(
+    90deg,
+    rgba(180, 210, 248, 0.44) 0%,
+    rgba(255, 110, 92, 0.26) 60%,
+    rgba(220, 236, 255, 0.48) 100%
+  );
+}
+
+.sp-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 11px;
+  overflow: hidden;
+  background: #13161e;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.sp-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+/* Refractive glass specular sheen overlay on front face */
+.sp-glass-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid rgba(255, 255, 255, 0.46);
+  background: linear-gradient(
+    126deg,
+    rgba(255, 255, 255, 0.36) 0%,
+    rgba(255, 255, 255, 0.1) 22%,
+    rgba(255, 255, 255, 0) 48%,
+    rgba(180, 224, 255, 0.12) 82%,
+    rgba(255, 255, 255, 0.24) 100%
+  );
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.62),
+    inset 0 -2px 0 rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
+@media (max-width: 768px) {
+  .sp-card {
+    --slab-t: 11px;
+    --slab-half-t: 5.5px;
+    width: 118px;
+    height: 172px;
+    margin-left: -59px;
+    margin-top: -86px;
+  }
+  .sp-face-front {
+    padding: 6px;
+    border-radius: 14px;
+  }
+  .sp-face-mid,
+  .sp-face-back {
+    border-radius: 14px;
+  }
+  .sp-card-inner {
+    border-radius: 9px;
+  }
+}
