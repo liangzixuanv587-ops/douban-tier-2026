@@ -13,7 +13,7 @@ const POSTER_CACHE_DIR = path.join(DATA_DIR, 'cache', 'posters');
 const USER_CACHE_DIR = path.join(DATA_DIR, 'cache', 'users');
 const SAVES_DIR = path.join(DATA_DIR, 'saves');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
-const CHARTS_CACHE_FILE = path.join(DATA_DIR, 'cache', 'charts_2026_full.json');
+const CHARTS_CACHE_FILE = path.join(DATA_DIR, 'cache', 'charts_2026_hd.json');
 
 for (const dir of [POSTER_CACHE_DIR, USER_CACHE_DIR, SAVES_DIR, UPLOADS_DIR]) {
   fs.mkdirSync(dir, { recursive: true });
@@ -174,22 +174,29 @@ function parseDoubanUid(input) {
 /**
  * Upgrade Douban low-res or expiring signed poster URLs to permanent HD poster URLs.
  */
-function normalizeDoubanPosterUrl(rawUrl) {
+function normalizeDoubanPosterUrl(rawUrl, hd = false) {
   if (!rawUrl) return { primary: '', fallback: '' };
   const s = String(rawUrl).trim();
   const pubMatch = s.match(/\/public\/(p\d+\.(?:jpg|jpeg|webp|png))/i);
   if (pubMatch && pubMatch[1]) {
     const filename = pubMatch[1].replace(/\.webp$/i, '.jpg');
-    const primary = `https://img3.doubanio.com/view/photo/m_ratio_poster/public/${filename}`;
-    return { primary, fallback: s };
+    const medUrl = `https://img3.doubanio.com/view/photo/m_ratio_poster/public/${filename}`;
+    if (hd) {
+      return {
+        primary: `https://img3.doubanio.com/view/photo/l_ratio_poster/public/${filename}`,
+        fallback: medUrl,
+      };
+    }
+    return { primary: medUrl, fallback: s };
   }
   return { primary: s, fallback: s };
 }
 
-function buildPosterProxyUrl(rawUrl) {
+function buildPosterProxyUrl(rawUrl, opts = {}) {
   if (!rawUrl) return '';
   if (rawUrl.startsWith('/uploads/') || rawUrl.startsWith('/api/poster')) return rawUrl;
-  const { primary, fallback } = normalizeDoubanPosterUrl(rawUrl);
+  const hd = Boolean(opts && opts.hd);
+  const { primary, fallback } = normalizeDoubanPosterUrl(rawUrl, hd);
   const params = new URLSearchParams({ url: primary });
   if (fallback && fallback !== primary) {
     params.set('fallback', fallback);
@@ -321,29 +328,32 @@ async function handleCharts2026(res) {
   const collected = [];
   const seen = new Set();
 
-  for (const url of sources) {
-    if (collected.length >= 64) break;
-    try {
-      const r = await httpGetJson(url, headers, 9000);
-      const rawList = (r.json && (r.json.items || r.json.subject_collection_items)) || [];
-      for (const item of rawList) {
-        if (collected.length >= 64) break;
-        const id = String(item.id || '');
-        const title = item.title || '';
-        const rawPic = (item.pic && (item.pic.large || item.pic.normal)) || (item.cover && item.cover.url) || item.cover_url || '';
-        if (!id || !title || !rawPic || seen.has(id)) continue;
-        seen.add(id);
-        collected.push({
-          id,
-          title,
-          year: String(item.year || '2026'),
-          rating: item.rating && typeof item.rating.value === 'number' ? Number(item.rating.value.toFixed(1)) : 0,
-          poster: buildPosterProxyUrl(rawPic),
-        });
-      }
-    } catch {
-      // continue to next chart source
+  const results = await Promise.allSettled(
+    sources.map((url) =>
+      httpGetJson(url, headers, 5500)
+        .then((r) => (r.json && (r.json.items || r.json.subject_collection_items)) || [])
+        .catch(() => [])
+    )
+  );
+
+  for (const res of results) {
+    if (res.status !== 'fulfilled' || !Array.isArray(res.value)) continue;
+    for (const item of res.value) {
+      if (collected.length >= 64) break;
+      const id = String(item.id || '');
+      const title = item.title || '';
+      const rawPic = (item.pic && (item.pic.large || item.pic.normal)) || (item.cover && item.cover.url) || item.cover_url || '';
+      if (!id || !title || !rawPic || seen.has(id)) continue;
+      seen.add(id);
+      collected.push({
+        id,
+        title,
+        year: String(item.year || '2026'),
+        rating: item.rating && typeof item.rating.value === 'number' ? Number(item.rating.value.toFixed(1)) : 0,
+        poster: buildPosterProxyUrl(rawPic, { hd: true }),
+      });
     }
+    if (collected.length >= 64) break;
   }
 
   // Fallback / top-up from verified 2026 demo list if fewer than 16
@@ -358,7 +368,7 @@ async function handleCharts2026(res) {
         title: m.title,
         year: m.year || '2026',
         rating: m.doubanRating || 0,
-        poster: m.poster,
+        poster: buildPosterProxyUrl(m.rawPoster || m.poster, { hd: true }),
       });
     }
   }

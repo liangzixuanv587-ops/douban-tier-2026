@@ -24,24 +24,32 @@ export function parseDoubanUid(input) {
   return s;
 }
 
-export function normalizeDoubanPosterUrl(rawUrl) {
+export function normalizeDoubanPosterUrl(rawUrl, hd = false) {
   if (!rawUrl) return { primary: '', fallback: '' };
   const s = String(rawUrl).trim();
   const pubMatch = s.match(/\/public\/(p\d+\.(?:jpg|jpeg|webp|png))/i);
   if (pubMatch && pubMatch[1]) {
     const filename = pubMatch[1].replace(/\.webp$/i, '.jpg');
+    const medUrl = `https://img3.doubanio.com/view/photo/m_ratio_poster/public/${filename}`;
+    if (hd) {
+      return {
+        primary: `https://img3.doubanio.com/view/photo/l_ratio_poster/public/${filename}`,
+        fallback: medUrl,
+      };
+    }
     return {
-      primary: `https://img3.doubanio.com/view/photo/m_ratio_poster/public/${filename}`,
+      primary: medUrl,
       fallback: s,
     };
   }
   return { primary: s, fallback: s };
 }
 
-export function buildPosterProxyUrl(rawUrl) {
+export function buildPosterProxyUrl(rawUrl, opts = {}) {
   if (!rawUrl) return '';
   if (rawUrl.startsWith('/api/poster') || rawUrl.startsWith('data:')) return rawUrl;
-  const { primary, fallback } = normalizeDoubanPosterUrl(rawUrl);
+  const hd = Boolean(opts && opts.hd);
+  const { primary, fallback } = normalizeDoubanPosterUrl(rawUrl, hd);
   const params = new URLSearchParams({ url: primary });
   if (fallback && fallback !== primary) params.set('fallback', fallback);
   return `/api/poster?${params.toString()}`;
