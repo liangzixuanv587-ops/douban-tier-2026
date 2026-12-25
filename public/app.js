@@ -244,41 +244,155 @@
   }
 
   /**
-   * Modular Frame Matrix Wipe (Pinterest 601652831516519632 cyber frame transition):
-   * Staggered 8x5 luminous glass tiles sweep across the screen to dissolve Act 1 into Act 2!
+   * Tight 1:1 Square Pixel-Block Wipe Transition (Act 1 -> Act 2):
+   * Always computes true 1:1 square pixels (never stretched portrait rectangles!)
+   * rendered smoothly at 60fps on a full-screen HiDPI canvas.
    */
   async function playMatrixGridWipe(onMidpoint) {
-    const overlay = el.matrixWipeOverlay;
-    if (!overlay) {
+    const canvas = el.matrixWipeOverlay;
+    if (!canvas || !canvas.getContext) {
       if (onMidpoint) onMidpoint();
       return;
     }
-    const cols = 8;
-    const rows = 5;
-    overlay.innerHTML = '';
-    const tones = ['', 'tone-warm', 'tone-red'];
-    const cx = (cols - 1) / 2;
-    const cy = (rows - 1) / 2;
+
+    const W = window.innerWidth || 1280;
+    const H = window.innerHeight || 720;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    canvas.style.width = `${W}px`;
+    canvas.style.height = `${H}px`;
+
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Uniform tight 1:1 square pixel block size across both desktop & portrait phones!
+    const cell = W < 768 ? 28 : 38;
+    const gap = 2;
+    const cols = Math.ceil(W / cell);
+    const rows = Math.ceil(H / cell);
+    const offsetX = Math.floor((W - cols * cell) / 2);
+    const offsetY = Math.floor((H - rows * cell) / 2);
+
+    const cx = (cols - 1) * 0.5;
+    const cy = (rows - 1) * 0.5;
+    const maxDist = Math.max(1, Math.hypot(cx, cy));
+
+    // Brand-palette pixel glint tones (夯 #d8ff3e / 顶级 #f7aa34 / 人上人 #f28065 / 拉完了 #ff3b30)
+    const accents = ['#d8ff3e', '#f7aa34', '#f28065', '#ff3b30'];
+    const pixels = [];
 
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        const tile = document.createElement('div');
-        const dist = Math.hypot(c - cx, r - cy);
-        const delayMs = Math.round(dist * 46 + Math.random() * 55);
-        tile.className = `mw-tile ${tones[(r + c) % tones.length]}`;
-        tile.style.setProperty('--d', `${delayMs}ms`);
-        overlay.appendChild(tile);
+        const distNorm = Math.hypot(c - cx, r - cy) / maxDist;
+        const inDelay = distNorm * 195 + Math.random() * 95; // 0 .. 290ms
+        const outDelay = 455 + (1 - distNorm) * 145 + Math.random() * 140; // 455 .. 740ms
+        pixels.push({
+          x: offsetX + c * cell,
+          y: offsetY + r * cell,
+          inDelay,
+          outDelay,
+          accent: accents[(r * 7 + c * 3 + Math.floor(Math.random() * 4)) % accents.length],
+          brightFlash: Math.random() < 0.24,
+        });
       }
     }
 
-    overlay.classList.remove('hidden');
-    // Swap scene cleanly right at peak matrix opacity
-    await new Promise((r) => setTimeout(r, 380));
-    if (onMidpoint) onMidpoint();
+    const inDur = 115;
+    const outDur = 135;
+    const swapTimeMs = 425;
+    const totalMs = 910;
+    let swapped = false;
 
-    await new Promise((r) => setTimeout(r, 560));
-    overlay.classList.add('hidden');
-    overlay.innerHTML = '';
+    canvas.classList.remove('hidden');
+    const startMs = performance.now();
+
+    await new Promise((resolve) => {
+      const frame = (now) => {
+        const elapsed = now - startMs;
+
+        if (!swapped && elapsed >= swapTimeMs) {
+          swapped = true;
+          if (onMidpoint) onMidpoint();
+        }
+
+        ctx.clearRect(0, 0, W, H);
+
+        // Subtle solid obsidian backplate during peak cover window [395..455ms] so zero gap leaks during swap
+        if (elapsed >= 390 && elapsed <= 465) {
+          const veilA = elapsed < 415
+            ? (elapsed - 390) / 25
+            : elapsed > 440
+              ? Math.max(0, 1 - (elapsed - 440) / 25)
+              : 1;
+          ctx.fillStyle = `rgba(6, 7, 10, ${veilA.toFixed(3)})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        const inner = cell - gap;
+        for (let i = 0; i < pixels.length; i++) {
+          const p = pixels[i];
+          let scale = 0;
+          let alpha = 0;
+          let flash = 0;
+
+          if (elapsed < p.inDelay) {
+            continue;
+          } else if (elapsed < p.inDelay + inDur) {
+            const t = (elapsed - p.inDelay) / inDur;
+            const eased = 1 - Math.pow(1 - t, 3);
+            scale = 0.22 + 0.78 * eased;
+            alpha = Math.min(1, t * 1.45);
+            flash = Math.sin(t * Math.PI);
+          } else if (elapsed < p.outDelay) {
+            scale = 1;
+            alpha = 1;
+            flash = 0;
+          } else if (elapsed < p.outDelay + outDur) {
+            const t = (elapsed - p.outDelay) / outDur;
+            const eased = 1 - t * t;
+            scale = Math.max(0.12, eased);
+            alpha = Math.max(0, 1 - t * 1.15);
+            flash = Math.sin(t * Math.PI) * 0.7;
+          } else {
+            continue;
+          }
+
+          const size = inner * scale;
+          const px = p.x + (cell - size) * 0.5;
+          const py = p.y + (cell - size) * 0.5;
+
+          ctx.globalAlpha = alpha;
+          // Dark obsidian pixel body with crisp electric brand flash on leading/trailing edge
+          if (flash > 0.35 && p.brightFlash) {
+            ctx.fillStyle = p.accent;
+            ctx.fillRect(px, py, size, size);
+            ctx.fillStyle = 'rgba(8, 10, 15, 0.78)';
+            ctx.fillRect(px + 1.5, py + 1.5, Math.max(0, size - 3), Math.max(0, size - 3));
+          } else {
+            ctx.fillStyle = '#090b10';
+            ctx.fillRect(px, py, size, size);
+            if (flash > 0.1) {
+              ctx.strokeStyle = p.accent;
+              ctx.lineWidth = 1;
+              ctx.globalAlpha = alpha * (0.28 + flash * 0.55);
+              ctx.strokeRect(px + 0.5, py + 0.5, Math.max(0, size - 1), Math.max(0, size - 1));
+            }
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        if (elapsed < totalMs) {
+          requestAnimationFrame(frame);
+        } else {
+          resolve();
+        }
+      };
+      requestAnimationFrame(frame);
+    });
+
+    ctx.clearRect(0, 0, W, H);
+    canvas.classList.add('hidden');
   }
 
   let currentMobileMode = null;

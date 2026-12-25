@@ -134,30 +134,26 @@
     ctx.bezierCurveTo(268, 255, 580, 422, 1070, 316);
     ctx.bezierCurveTo(1375, 250, 1495, 386, 1342, 498);
     ctx.bezierCurveTo(1182, 614, 852, 480, 894, 702);
-    ctx.bezierCurveTo(906, 760, 922, 792, 938, 818);
+    ctx.bezierCurveTo(908, 772, 930, 808, 950, 842);
     ctx.stroke();
 
-    // Seamless sculpted filled arrowhead fused into the ribbon tip
+    // Seamless same-thickness integral chevron arrowhead concentrically fused at exact tip (950, 842)
     ctx.save();
     ctx.translate(950, 842);
-    ctx.rotate(Math.atan2(842 - 792, 950 - 922));
-    ctx.fillStyle = '#ff3b30';
-    const headLen = 152;
-    const wing = 96;
-    const neck = 50;
+    ctx.rotate(Math.atan2(842 - 772, 950 - 908));
+    const armLen = 104 * 1.42;
+    const spreadRad = (42 * Math.PI) / 180;
+    const wx = -Math.cos(spreadRad) * armLen;
+    const wy = Math.sin(spreadRad) * armLen;
+    ctx.strokeStyle = '#ff3b30';
+    ctx.lineWidth = 104;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(headLen * 0.28, 0);
-    ctx.quadraticCurveTo(headLen * 0.02, -wing * 0.42, -headLen * 0.72, -wing);
-    ctx.quadraticCurveTo(-headLen * 0.96, -wing * 1.06, -headLen * 0.88, -wing * 0.74);
-    ctx.quadraticCurveTo(-headLen * 0.76, -neck * 1.08, -headLen * 0.62, -neck);
-    ctx.lineTo(-headLen * 0.92, -neck);
-    ctx.lineTo(-headLen * 0.92, neck);
-    ctx.lineTo(-headLen * 0.62, neck);
-    ctx.quadraticCurveTo(-headLen * 0.76, neck * 1.08, -headLen * 0.88, wing * 0.74);
-    ctx.quadraticCurveTo(-headLen * 0.96, wing * 1.06, -headLen * 0.72, wing);
-    ctx.quadraticCurveTo(headLen * 0.02, wing * 0.42, headLen * 0.28, 0);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(wx, -wy);
+    ctx.lineTo(0, 0);
+    ctx.lineTo(wx, wy);
+    ctx.stroke();
     ctx.restore();
 
     ctx.restore();

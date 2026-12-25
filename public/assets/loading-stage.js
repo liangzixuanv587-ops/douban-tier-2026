@@ -450,24 +450,20 @@
       if (!pts || pts.length < 4 || frac <= 0.005) return;
 
       const scaleUnit = Math.min(W / 1440, H / 900);
-      const ribbonW = Math.max(66, Math.round(108 * Math.max(0.68, scaleUnit)));
+      const ribbonW = Math.max(62, Math.round(104 * Math.max(0.66, scaleUnit)));
       const maxIdx = pts.length - 1;
       const tipFloat = clamp(frac, 0, 1) * maxIdx;
       const tipIdx = Math.max(2, Math.floor(tipFloat));
-
-      // Leave clean neck recess so sculpted filled arrowhead merges seamlessly into the ribbon body
-      const neckBackSteps = Math.min(tipIdx - 1, 7);
-      const bodyEndIdx = Math.max(1, tipIdx - neckBackSteps);
 
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
-      // Draw ribbon body in smooth gradient-colored overlapping slices along arc-length
+      // Draw continuous ribbon body all the way to the exact tip point (zero gap/notch!)
       const sliceStep = 3;
       ctx.lineWidth = ribbonW;
-      for (let i = 0; i < bodyEndIdx; i += sliceStep) {
-        const iNext = Math.min(bodyEndIdx, i + sliceStep + 1);
+      for (let i = 0; i < tipIdx; i += sliceStep) {
+        const iNext = Math.min(tipIdx, i + sliceStep + 1);
         const u0 = i / maxIdx;
         const u1 = iNext / maxIdx;
         const pA = pts[i];
@@ -484,41 +480,42 @@
         ctx.stroke();
       }
 
-      // Draw INTEGRAL sculpted rounded arrowhead seamlessly joined to the moving tip!
+      // Draw INTEGRAL same-thickness chevron arrowhead concentrically fused at exact (tip.x, tip.y)!
+      // Using the EXACT same lineWidth = ribbonW + round cap/join makes seams/pinches mathematically impossible
+      // and guarantees wing thickness matches the ribbon body 1:1!
       const tip = pts[tipIdx];
-      const back = pts[Math.max(0, tipIdx - 10)];
+      const back = pts[Math.max(0, tipIdx - 12)];
       const ang = Math.atan2(tip.y - back.y, tip.x - back.x);
       const tipColor = sampleBrandColor(tipIdx / maxIdx);
-      const neckColor = sampleBrandColor(Math.max(0, (tipIdx - 12) / maxIdx));
+      const wingBackColor = sampleBrandColor(Math.max(0, (tipIdx - 18) / maxIdx));
 
-      // Arrowhead proportions harmonious with ribbon width (sleek sculpted spear-chevron!)
-      const headLen = ribbonW * 1.48;
-      const wingSpread = ribbonW * 0.94;
-      const neckHalfW = ribbonW * 0.49;
+      const emergeScale = clamp(frac / 0.08, 0.55, 1);
+      const armLen = ribbonW * 1.42 * emergeScale;
+      const spreadRad = (42 * Math.PI) / 180;
 
       ctx.save();
       ctx.translate(tip.x, tip.y);
       ctx.rotate(ang);
 
-      const hGrad = ctx.createLinearGradient(-headLen, 0, headLen * 0.25, 0);
-      hGrad.addColorStop(0, neckColor);
-      hGrad.addColorStop(1, tipColor);
-      ctx.fillStyle = hGrad;
+      const leftWingX = -Math.cos(spreadRad) * armLen;
+      const leftWingY = -Math.sin(spreadRad) * armLen;
+      const rightWingX = -Math.cos(spreadRad) * armLen;
+      const rightWingY = Math.sin(spreadRad) * armLen;
 
-      // Smooth organic sculpted arrowhead fused seamlessly with ribbon neck
+      const hGrad = ctx.createLinearGradient(leftWingX, 0, 0, 0);
+      hGrad.addColorStop(0, wingBackColor);
+      hGrad.addColorStop(1, tipColor);
+
+      ctx.strokeStyle = hGrad;
+      ctx.lineWidth = ribbonW;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
       ctx.beginPath();
-      ctx.moveTo(headLen * 0.28, 0); // crisp rounded spear apex
-      ctx.quadraticCurveTo(headLen * 0.02, -wingSpread * 0.42, -headLen * 0.72, -wingSpread);
-      ctx.quadraticCurveTo(-headLen * 0.96, -wingSpread * 1.06, -headLen * 0.88, -wingSpread * 0.74);
-      ctx.quadraticCurveTo(-headLen * 0.76, -neckHalfW * 1.08, -headLen * 0.62, -neckHalfW);
-      ctx.lineTo(-headLen * 0.92, -neckHalfW);
-      ctx.lineTo(-headLen * 0.92, neckHalfW);
-      ctx.lineTo(-headLen * 0.62, neckHalfW);
-      ctx.quadraticCurveTo(-headLen * 0.76, neckHalfW * 1.08, -headLen * 0.88, wingSpread * 0.74);
-      ctx.quadraticCurveTo(-headLen * 0.96, wingSpread * 1.06, -headLen * 0.72, wingSpread);
-      ctx.quadraticCurveTo(headLen * 0.02, wingSpread * 0.42, headLen * 0.28, 0);
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(leftWingX, leftWingY);
+      ctx.lineTo(0, 0);
+      ctx.lineTo(rightWingX, rightWingY);
+      ctx.stroke();
 
       ctx.restore();
       ctx.restore();

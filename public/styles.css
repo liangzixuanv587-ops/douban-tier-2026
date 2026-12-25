@@ -104,59 +104,17 @@ html, body {
 }
 
 /* ===================================================================== */
-/* MODULAR FRAME MATRIX WIPE OVERLAY (Pinterest 601652831516519632)      */
+/* TIGHT 1:1 SQUARE PIXEL BLOCK WIPE CANVAS (Uniform on All Aspects!)    */
 /* ===================================================================== */
 .matrix-wipe-overlay {
   position: fixed;
   inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   z-index: 75;
   pointer-events: none;
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  grid-template-rows: repeat(5, 1fr);
-  gap: 5px;
-  padding: 5px;
-  perspective: 900px;
-}
-
-.mw-tile {
-  border-radius: 10px;
-  background: rgba(9, 11, 16, 0.94);
-  border: 1px solid rgba(216, 255, 62, 0.34);
-  box-shadow: inset 0 0 22px rgba(216, 255, 62, 0.08);
-  opacity: 0;
-  transform: scale(0.76) translateZ(-40px);
-  animation: mwTileSweep 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  animation-delay: var(--d, 0ms);
-}
-
-.mw-tile.tone-warm {
-  border-color: rgba(247, 170, 52, 0.38);
-  box-shadow: inset 0 0 22px rgba(247, 170, 52, 0.08);
-}
-
-.mw-tile.tone-red {
-  border-color: rgba(255, 59, 48, 0.36);
-  box-shadow: inset 0 0 22px rgba(255, 59, 48, 0.08);
-}
-
-@keyframes mwTileSweep {
-  0% {
-    opacity: 0;
-    transform: scale(0.72) rotateX(14deg);
-  }
-  38% {
-    opacity: 0.98;
-    transform: scale(1) rotateX(0deg);
-  }
-  65% {
-    opacity: 0.96;
-    transform: scale(1) rotateX(0deg);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.08) translateY(-10px);
-  }
+  display: block;
 }
 
 /* ===================================================================== */
