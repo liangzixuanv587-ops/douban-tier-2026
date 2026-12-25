@@ -1496,20 +1496,22 @@ body.size-sm .tier-stars-watermark.stars-1 { width: 41px;  height: 40px; }
   transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
-/* Only activate internal vertical scroll when >= 2 rows exist */
-.tier-row.has-multi-rows:not(.is-expanded) .tier-dropzone {
+/* Only activate internal vertical scroll when >= 2 rows exist AND neither individually nor globally expanded */
+body:not(.tier-expanded-all) .tier-row.has-multi-rows:not(.is-expanded) .tier-dropzone {
   overflow-y: auto;
   overscroll-behavior-y: contain;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
 }
 
+/* When expanded (individually or via "一键展开全部"), disable internal scroll completely (both axes visible!) */
 body.tier-expanded-all .tier-row .tier-dropzone,
 .tier-row.is-expanded .tier-dropzone {
-  height: auto;
+  height: auto !important;
   min-height: calc(var(--poster-h) + 28px);
-  overflow-y: visible;
-  overscroll-behavior-y: auto;
+  overflow-x: visible !important;
+  overflow-y: visible !important;
+  overscroll-behavior-y: auto !important;
 }
 
 .tier-dropzone::-webkit-scrollbar {
@@ -2490,6 +2492,14 @@ body.is-mobile-layout .tier-dropzone {
   padding: 7px 22px 7px 7px;
   gap: 6px;
   border-radius: 10px;
+}
+
+body.is-mobile-layout.tier-expanded-all .tier-row .tier-dropzone,
+body.is-mobile-layout .tier-row.is-expanded .tier-dropzone,
+body.is-mobile-layout.tier-expanded-all .tier-row .tier-badge,
+body.is-mobile-layout .tier-row.is-expanded .tier-badge {
+  height: auto !important;
+  min-height: calc(var(--poster-h) + 14px);
 }
 
 body.is-mobile-layout .tier-dropzone::-webkit-scrollbar {

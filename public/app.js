@@ -1174,6 +1174,7 @@
 
     if (isExpanded) {
       wrap.classList.remove('has-more-below');
+      if (zone.scrollTop !== 0) zone.scrollTop = 0;
       return;
     }
 
@@ -2381,6 +2382,31 @@
       updateBoardScrollMasks();
     }, { passive: true });
     el.poolGrid.addEventListener('scroll', hideHoverReviewImmediate, { passive: true });
+
+    // Route mouse wheel events from empty left/right desktop margins (and non-scrollable chrome)
+    // directly into the central #tierBoardScroll container so wide screens feel completely effortless!
+    window.addEventListener('wheel', (e) => {
+      if (state.currentAct !== 'board' || !el.tierBoardScroll) return;
+      if (e.ctrlKey || Math.abs(e.deltaY) < 0.01) return;
+      if (document.querySelector('.modal-backdrop:not(.hidden)')) return;
+
+      const target = e.target;
+      if (target && target.closest) {
+        // Let the board scroll area, candidate pool, or interactive text fields handle their own scroll naturally
+        if (target.closest('#tierBoardScroll, #poolGrid, textarea, select, .modal-card')) return;
+      }
+
+      if (el.tierBoardScroll.scrollHeight <= el.tierBoardScroll.clientHeight + 1) return;
+
+      let dy = e.deltaY;
+      if (e.deltaMode === 1) dy *= 28;
+      else if (e.deltaMode === 2) dy *= el.tierBoardScroll.clientHeight;
+
+      e.preventDefault();
+      hideHoverReviewImmediate();
+      el.tierBoardScroll.scrollTop += dy;
+      updateBoardScrollMasks();
+    }, { passive: false });
 
     // Pool collapse toggle
     el.togglePoolCollapseBtn.addEventListener('click', () => {
