@@ -160,19 +160,20 @@
   }
 
   function drawBackdropHangLaArt(ctx, originX, centerY) {
+    // Keep "夯 ~~~> 拉" restrained as a subtle atmospheric watermark so foreground title & tagline dominate cleanly
     ctx.save();
-    ctx.globalAlpha = 0.36;
+    ctx.globalAlpha = 0.14;
 
     ctx.save();
     ctx.translate(originX + 34, centerY + 6);
     ctx.rotate(-12 * Math.PI / 180);
     ctx.transform(1, 0, -0.14, 1, 0, 0);
-    ctx.font = `900 84px ${FONT_FAMILY}`;
+    ctx.font = `900 82px ${FONT_FAMILY}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#d8ff3e';
-    ctx.shadowColor = 'rgba(216, 255, 62, 0.5)';
-    ctx.shadowBlur = 22;
+    ctx.shadowColor = 'rgba(216, 255, 62, 0.22)';
+    ctx.shadowBlur = 8;
     ctx.fillText('夯', 0, 0);
     ctx.restore();
 
@@ -185,10 +186,10 @@
 
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = 8.5;
+    ctx.lineWidth = 7.5;
     ctx.strokeStyle = arrowGrad;
-    ctx.shadowColor = 'rgba(247, 170, 52, 0.38)';
-    ctx.shadowBlur = 12;
+    ctx.shadowColor = 'rgba(247, 170, 52, 0.18)';
+    ctx.shadowBlur = 6;
 
     ctx.beginPath();
     ctx.moveTo(8, 46);
@@ -210,12 +211,12 @@
     ctx.translate(originX + 308, centerY + 4);
     ctx.rotate(10 * Math.PI / 180);
     ctx.transform(1, 0, -0.14, 1, 0, 0);
-    ctx.font = `900 84px ${FONT_FAMILY}`;
+    ctx.font = `900 82px ${FONT_FAMILY}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ff3b30';
-    ctx.shadowColor = 'rgba(255, 59, 48, 0.55)';
-    ctx.shadowBlur = 22;
+    ctx.shadowColor = 'rgba(255, 59, 48, 0.24)';
+    ctx.shadowBlur = 8;
     ctx.fillText('拉', 0, 0);
     ctx.restore();
 
@@ -461,16 +462,21 @@
     ctx.fillStyle = '#ffffff';
     ctx.textBaseline = 'alphabetic';
     ctx.shadowColor = 'rgba(6, 8, 12, 0.96)';
-    ctx.shadowBlur = 18;
+    ctx.shadowBlur = 16;
     ctx.shadowOffsetY = 2;
     ctx.fillText(rawTitle, padX + 12, curY + 78);
     ctx.restore();
 
     const tagline = state.heroTagline || '老老实实等官方报告，很枯燥吧？';
+    ctx.save();
     ctx.font = `500 14px ${FONT_FAMILY}`;
-    ctx.fillStyle = '#aeb7c8';
+    ctx.fillStyle = '#bac3d4';
     ctx.textBaseline = 'alphabetic';
+    ctx.shadowColor = 'rgba(6, 8, 12, 0.92)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 1;
     ctx.fillText(tagline, padX + 14, curY + 108);
+    ctx.restore();
 
     function drawPosterCard(movie, x, y, w, h) {
       const img = imgMap.get(movie.id);

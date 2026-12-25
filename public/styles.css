@@ -709,8 +709,8 @@ html, body {
   pointer-events: none;
   user-select: none;
   z-index: 0;
-  opacity: 0.38;
-  filter: saturate(1.15);
+  opacity: 0.2;
+  filter: saturate(1.05);
 }
 
 .bg-char-hang {
