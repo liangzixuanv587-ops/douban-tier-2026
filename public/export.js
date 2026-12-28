@@ -1,12 +1,9 @@
 /**
- * High-resolution 2x Retina Canvas PNG exporter for Douban Tier List.
- * Mirrors the redesigned editorial look:
- *  - Soft dimmed giant looped arrow backdrop
- *  - Layered slanted "夯 ~~~> 拉" hero art + tagline
- *  - Optional anonymous "神秘观影客（#42）" mode
- *  - Continuous pale-gray vertical backing rail behind tier color blocks
- *  - Triangular tier badge composition: mid-left enlarged title/sub,
- *    top-right count pill, bottom-right overlapping outline stars (5..1)
+ * High-resolution Canvas exporter with 3-stage adaptive image compression for Douban Tier List.
+ * Prevents mobile chat apps (WeChat/QQ/iOS Share) from turning large PNGs into file attachments:
+ *  - Stage 1: Multi-step smooth downscale guard (dimension & pixel budget)
+ *  - Stage 2: Binary-search JPEG quality optimization under target byte budget (preserving crisp text)
+ *  - Stage 3: Smart proportional pixel scaling fallback for massive 300-500+ movie walls
  */
 (function (global) {
   const FONT_FAMILY = '"PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Segoe UI", sans-serif';
@@ -713,5 +710,253 @@
     };
   }
 
-  global.TierExporter = { renderTierListCanvas };
+  // =========================================================================
+  // 3-STAGE ADAPTIVE IMAGE COMPRESSION ENGINE
+  // Guarantees crisp visuals while staying safely below WeChat/mobile file caps
+  // =========================================================================
+  const EXPORT_PRESETS = {
+    share: {
+      key: 'share',
+      label: '微信直发 JPG',
+      mime: 'image/jpeg',
+      ext: 'jpg',
+      targetBytes: Math.round(2.8 * 1024 * 1024), // 2.8 MB safe cap for WeChat/QQ/Moments inline photo
+      maxDim: 6800,
+      maxPixels: 9500000,
+      maxQuality: 0.90,
+      minQuality: 0.72,
+    },
+    lite: {
+      key: 'lite',
+      label: '超轻快发 JPG',
+      mime: 'image/jpeg',
+      ext: 'jpg',
+      targetBytes: Math.round(1.25 * 1024 * 1024), // 1.25 MB ultra-fast mobile sharing
+      maxDim: 5200,
+      maxPixels: 5400000,
+      maxQuality: 0.86,
+      minQuality: 0.68,
+    },
+    lossless: {
+      key: 'lossless',
+      label: '原画无损 PNG',
+      mime: 'image/png',
+      ext: 'png',
+      targetBytes: Infinity,
+      maxDim: Infinity,
+      maxPixels: Infinity,
+      maxQuality: 1,
+      minQuality: 1,
+    },
+  };
+
+  function formatFileSize(bytes) {
+    if (!Number.isFinite(bytes) || bytes < 0) return '0 KB';
+    if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function canvasToBlob(canvas, mime, quality) {
+    return new Promise((resolve, reject) => {
+      try {
+        canvas.toBlob(
+          (blob) => {
+            if (blob) resolve(blob);
+            else reject(new Error('浏览器图片编码失败'));
+          },
+          mime,
+          mime === 'image/png' ? undefined : quality
+        );
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('图片预览读取失败'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  /**
+   * Multi-step high-quality downscaler: steps down by at most 0.62x per pass
+   * to avoid aliasing/blur when shrinking large poster walls, and paints an
+   * opaque dark matte underneath so JPEG never picks up edge alpha fringes.
+   */
+  function downscaleCanvasSmooth(srcCanvas, targetW, targetH, fillBg = '#08090c') {
+    const w = Math.max(1, Math.round(targetW));
+    const h = Math.max(1, Math.round(targetH));
+    if (srcCanvas.width === w && srcCanvas.height === h && !fillBg) {
+      return srcCanvas;
+    }
+
+    let cur = srcCanvas;
+    while (cur.width * 0.62 > w && cur.height * 0.62 > h) {
+      const nextW = Math.max(w, Math.round(cur.width * 0.62));
+      const nextH = Math.max(h, Math.round(cur.height * 0.62));
+      const step = document.createElement('canvas');
+      step.width = nextW;
+      step.height = nextH;
+      const sctx = step.getContext('2d');
+      if (fillBg) {
+        sctx.fillStyle = fillBg;
+        sctx.fillRect(0, 0, nextW, nextH);
+      }
+      sctx.imageSmoothingEnabled = true;
+      sctx.imageSmoothingQuality = 'high';
+      sctx.drawImage(cur, 0, 0, nextW, nextH);
+      cur = step;
+    }
+
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    const octx = out.getContext('2d');
+    if (fillBg) {
+      octx.fillStyle = fillBg;
+      octx.fillRect(0, 0, w, h);
+    }
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = 'high';
+    octx.drawImage(cur, 0, 0, w, h);
+    return out;
+  }
+
+  async function searchBestJpegUnderBudget(canvas, targetBytes, minQ, maxQ) {
+    // Fast path: try top visual quality first (most boards <= 80 movies succeed in 1 pass!)
+    const highBlob = await canvasToBlob(canvas, 'image/jpeg', maxQ);
+    if (highBlob.size <= targetBytes) {
+      return { blob: highBlob, quality: maxQ, fits: true };
+    }
+
+    // Check quality floor before binary search to avoid wasted iterations
+    const lowBlob = await canvasToBlob(canvas, 'image/jpeg', minQ);
+    if (lowBlob.size > targetBytes) {
+      return { blob: lowBlob, quality: minQ, fits: false };
+    }
+
+    // 5-iteration binary search for highest sharp quality fitting under targetBytes
+    let lo = minQ;
+    let hi = maxQ;
+    let bestBlob = lowBlob;
+    let bestQ = minQ;
+
+    for (let iter = 0; iter < 5; iter++) {
+      const mid = Math.round(((lo + hi) / 2) * 100) / 100;
+      if (mid <= lo || mid >= hi) break;
+      const midBlob = await canvasToBlob(canvas, 'image/jpeg', mid);
+      if (midBlob.size <= targetBytes) {
+        bestBlob = midBlob;
+        bestQ = mid;
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+
+    return { blob: bestBlob, quality: bestQ, fits: true };
+  }
+
+  async function encodeOptimizedImage(sourceCanvas, presetKey = 'share') {
+    const preset = EXPORT_PRESETS[presetKey] || EXPORT_PRESETS.share;
+
+    // Lossless PNG mode: preserve full original canvas untouched
+    if (preset.mime === 'image/png') {
+      const blob = await canvasToBlob(sourceCanvas, 'image/png');
+      return {
+        blob,
+        canvas: sourceCanvas,
+        width: sourceCanvas.width,
+        height: sourceCanvas.height,
+        size: blob.size,
+        mime: 'image/png',
+        ext: 'png',
+        quality: 1,
+        presetKey: preset.key,
+        presetLabel: preset.label,
+        downscaled: false,
+        chatSafe: blob.size <= 4.8 * 1024 * 1024 && Math.max(sourceCanvas.width, sourceCanvas.height) <= 8000,
+      };
+    }
+
+    // Stage 1: Dimension & pixel-budget guard (keeps WeChat from rejecting ultra-tall canvases)
+    let workCanvas = sourceCanvas;
+    let downscaled = false;
+    const srcW = sourceCanvas.width;
+    const srcH = sourceCanvas.height;
+    const dimRatio = Math.min(1, preset.maxDim / Math.max(1, srcW, srcH));
+    const pxRatio = Math.min(1, Math.sqrt(preset.maxPixels / Math.max(1, srcW * srcH)));
+    const initialRatio = Math.min(dimRatio, pxRatio);
+
+    if (initialRatio < 0.98) {
+      const w = Math.max(720, Math.round(srcW * initialRatio));
+      const h = Math.max(400, Math.round(srcH * initialRatio));
+      workCanvas = downscaleCanvasSmooth(sourceCanvas, w, h, '#08090c');
+      downscaled = true;
+    }
+
+    // Stage 2: Binary search JPEG quality at current resolution
+    let attempt = await searchBestJpegUnderBudget(
+      workCanvas,
+      preset.targetBytes,
+      preset.minQuality,
+      preset.maxQuality
+    );
+
+    // Stage 3: Smart proportional downscale fallback (for huge 250-500+ movie poster walls)
+    let pass = 0;
+    while (!attempt.fits && pass < 2 && workCanvas.width > 920) {
+      pass++;
+      const sizeRatio = Math.sqrt(preset.targetBytes / Math.max(1, attempt.blob.size)) * 0.92;
+      const clampedScale = Math.max(0.56, Math.min(0.90, sizeRatio));
+      const nextW = Math.max(920, Math.round(workCanvas.width * clampedScale));
+      const nextH = Math.max(480, Math.round(workCanvas.height * (nextW / workCanvas.width)));
+      if (nextW >= workCanvas.width - 16) break;
+
+      workCanvas = downscaleCanvasSmooth(workCanvas, nextW, nextH, '#08090c');
+      downscaled = true;
+      attempt = await searchBestJpegUnderBudget(
+        workCanvas,
+        preset.targetBytes,
+        Math.min(preset.minQuality, 0.70),
+        Math.min(preset.maxQuality, 0.88)
+      );
+    }
+
+    // Final safety squeeze only if still somehow over hard 4.5 MB ceiling
+    const hardCap = 4.5 * 1024 * 1024;
+    if (attempt.blob.size > hardCap) {
+      const squeezeBlob = await canvasToBlob(workCanvas, 'image/jpeg', 0.64);
+      if (squeezeBlob.size < attempt.blob.size) {
+        attempt = { blob: squeezeBlob, quality: 0.64, fits: squeezeBlob.size <= hardCap };
+      }
+    }
+
+    return {
+      blob: attempt.blob,
+      canvas: workCanvas,
+      width: workCanvas.width,
+      height: workCanvas.height,
+      size: attempt.blob.size,
+      mime: 'image/jpeg',
+      ext: 'jpg',
+      quality: attempt.quality,
+      presetKey: preset.key,
+      presetLabel: preset.label,
+      downscaled,
+      chatSafe: attempt.blob.size <= 4.5 * 1024 * 1024 && Math.max(workCanvas.width, workCanvas.height) <= 8000,
+    };
+  }
+
+  global.TierExporter = {
+    renderTierListCanvas,
+    encodeOptimizedImage,
+    blobToDataUrl,
+    formatFileSize,
+    EXPORT_PRESETS,
+  };
 })(window);

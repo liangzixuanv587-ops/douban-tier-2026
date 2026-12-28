@@ -178,6 +178,7 @@
     exportModal: $('exportModal'),
     expCompact: $('expCompact'),
     expCompactPill: $('expCompactPill'),
+    expQualitySelect: $('expQualitySelect'),
     expShowTitles: $('expShowTitles'),
     expShowStars: $('expShowStars'),
     expShowSummary: $('expShowSummary'),
@@ -188,6 +189,8 @@
     exportLoading: $('exportLoading'),
     exportPreviewImg: $('exportPreviewImg'),
     exportDimInfo: $('exportDimInfo'),
+    shareImgBtn: $('shareImgBtn'),
+    downloadPngBtn: $('downloadPngBtn'),
     expandAllTiersBtn: $('expandAllTiersBtn'),
     expandAllIcon: $('expandAllIcon'),
     expandAllText: $('expandAllText'),
@@ -2252,7 +2255,32 @@
     toast('已导出 JSON 备份文件', 'ok');
   }
 
-  // ================= EXPORT PNG MODAL =================
+  // ================= EXPORT IMAGE MODAL (ADAPTIVE COMPRESSION) =================
+  let exportRenderGen = 0;
+
+  function buildExportFilename(ext) {
+    const who = el.expAnonymous.checked
+      ? '神秘观影客42_'
+      : (state.profile && !state.profile.isDemo ? `${state.profile.uid}_` : '');
+    return `从夯到拉_${who}${state.year}_${new Date().toISOString().slice(0, 10)}.${ext}`;
+  }
+
+  function canUseNativeImageShare(blob, filename) {
+    try {
+      if (typeof navigator === 'undefined' || typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') {
+        return false;
+      }
+      if (typeof File === 'undefined') return false;
+      const isTouchLike = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+        || /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent || '');
+      if (!isTouchLike) return false;
+      const testFile = new File([blob], filename, { type: blob.type });
+      return navigator.canShare({ files: [testFile] });
+    } catch {
+      return false;
+    }
+  }
+
   function openExportModalWithSmartPreset() {
     const rankedTotal = state.tiers.reduce((acc, t) => acc + t.movieIds.length, 0);
     if (rankedTotal >= 120 && !el.expCompact.checked) {
@@ -2266,13 +2294,16 @@
   }
 
   async function regenerateExportPreview() {
+    const myGen = ++exportRenderGen;
     const isCompact = Boolean(el.expCompact && el.expCompact.checked);
+    const presetKey = (el.expQualitySelect && el.expQualitySelect.value) || 'share';
     if (el.expCompactPill) el.expCompactPill.classList.toggle('is-active', isCompact);
     el.expAnonPill.classList.toggle('is-active', el.expAnonymous.checked);
     el.exportLoading.classList.remove('hidden');
     el.exportLoading.textContent = isCompact ? '正在渲染紧凑小图墙...' : '正在高清渲染中...';
     el.exportPreviewImg.classList.add('hidden');
-    el.exportDimInfo.textContent = '正在准备渲染...';
+    el.exportDimInfo.textContent = '正在准备渲染与智能压缩...';
+    if (el.downloadPngBtn) el.downloadPngBtn.disabled = true;
 
     try {
       const opts = {
@@ -2283,51 +2314,108 @@
         includePool: el.expIncludePool.checked,
         anonymous: el.expAnonymous.checked,
         cols: parseInt(el.expColsSelect.value, 10) || (isCompact ? 20 : 10),
-        scale: 2,
+        scale: presetKey === 'lite' ? 1.5 : 2,
         onProgress: (loaded, total) => {
+          if (myGen !== exportRenderGen) return;
           if (total >= 30) {
             el.exportLoading.textContent = `正在加载高清封面 ${loaded} / ${total}...`;
           }
         },
       };
       const result = await window.TierExporter.renderTierListCanvas(state, opts);
-      state.lastExportCanvas = result.canvas;
-      const dataUrl = result.canvas.toDataURL('image/png');
+      if (myGen !== exportRenderGen) return;
+
+      el.exportLoading.textContent = presetKey === 'lossless'
+        ? '正在封装无损 PNG...'
+        : '正在自适应压缩体积以适配微信直发...';
+
+      const encoded = await window.TierExporter.encodeOptimizedImage(result.canvas, presetKey);
+      if (myGen !== exportRenderGen) return;
+
+      const dataUrl = await window.TierExporter.blobToDataUrl(encoded.blob);
+      if (myGen !== exportRenderGen) return;
+
+      const filename = buildExportFilename(encoded.ext);
+      state.lastExportCanvas = encoded.canvas;
+      state.lastExportResult = { ...encoded, filename, dataUrl };
+
       el.exportPreviewImg.src = dataUrl;
       el.exportPreviewImg.classList.remove('hidden');
       el.exportLoading.classList.add('hidden');
-      const modeTag = isCompact ? `紧凑小图 · ${opts.cols}列` : `${opts.cols}列标准`;
-      const scaleTag = `${result.effectiveScale || 2}× PNG`;
-      el.exportDimInfo.textContent = `输出尺寸: ${result.width} × ${result.height} px (${scaleTag} · ${modeTag})`;
+
+      const sizeText = window.TierExporter.formatFileSize(encoded.size);
+      const formatText = encoded.mime === 'image/jpeg'
+        ? `JPG ${Math.round(encoded.quality * 100)}%`
+        : '无损 PNG';
+      const safetyTag = encoded.chatSafe
+        ? '<span class="export-size-tag is-safe">微信直发不转文件 ✓</span>'
+        : '<span class="export-size-tag is-warn">体积较大，手机发送易转文件（建议切 JPG）</span>';
+
+      el.exportDimInfo.innerHTML =
+        `<span>${encoded.width} × ${encoded.height} px · ${formatText} · <strong>${sizeText}</strong></span>${safetyTag}`;
+
+      if (el.downloadPngBtn) {
+        el.downloadPngBtn.disabled = false;
+        el.downloadPngBtn.textContent = encoded.ext === 'jpg'
+          ? `下载分享 JPG (${sizeText})`
+          : `下载无损 PNG (${sizeText})`;
+      }
+
+      if (el.shareImgBtn) {
+        el.shareImgBtn.classList.toggle('hidden', !canUseNativeImageShare(encoded.blob, filename));
+      }
     } catch (err) {
+      if (myGen !== exportRenderGen) return;
       el.exportLoading.textContent = `渲染失败：${err.message}`;
+      if (el.downloadPngBtn) el.downloadPngBtn.disabled = false;
       toast(`长图渲染失败：${err.message}`, 'err');
     }
   }
 
   function downloadExportPng() {
-    if (!state.lastExportCanvas) return;
+    const res = state.lastExportResult;
+    if (!res || !res.blob) return;
+    const blobUrl = URL.createObjectURL(res.blob);
     const link = document.createElement('a');
-    const who = el.expAnonymous.checked
-      ? '神秘观影客42_'
-      : (state.profile && !state.profile.isDemo ? `${state.profile.uid}_` : '');
-    link.download = `从夯到拉_${who}${state.year}_${new Date().toISOString().slice(0, 10)}.png`;
-    link.href = state.lastExportCanvas.toDataURL('image/png');
+    link.download = res.filename;
+    link.href = blobUrl;
+    document.body.appendChild(link);
     link.click();
-    toast('高清 PNG 段位表已开始下载！', 'ok');
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+    const sizeText = window.TierExporter.formatFileSize(res.size);
+    toast(`段位表已开始下载（${res.ext.toUpperCase()} · ${sizeText}）！手机端也可长按预览图直接存相册`, 'ok', 4200);
+  }
+
+  async function shareExportImage() {
+    const res = state.lastExportResult;
+    if (!res || !res.blob) return;
+    try {
+      const file = new File([res.blob], res.filename, { type: res.mime });
+      await navigator.share({
+        files: [file],
+        title: `${state.titlePrefix || '2026 年度电影锐评'} · 从夯到拉`,
+      });
+      toast('已调起系统分享 / 存相册面板！', 'ok');
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      downloadExportPng();
+    }
   }
 
   async function copyExportPngToClipboard() {
-    if (!state.lastExportCanvas) return;
+    const targetCanvas = (state.lastExportResult && state.lastExportResult.canvas) || state.lastExportCanvas;
+    if (!targetCanvas) return;
     if (!navigator.clipboard || !window.ClipboardItem) {
-      return toast('当前浏览器不支持直接复制图片，请点击「下载高清 PNG」', 'warn');
+      return toast('当前浏览器不支持直接复制图片，请点击「下载」或长按图片保存', 'warn');
     }
     try {
-      const blob = await new Promise((resolve) => state.lastExportCanvas.toBlob(resolve, 'image/png'));
+      // Browser Clipboard API requires image/png MIME; encode the already-sized canvas cleanly
+      const blob = await new Promise((resolve) => targetCanvas.toBlob(resolve, 'image/png'));
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-      toast('高清段位图已复制到剪贴板，可以直接 Ctrl+V 粘贴发送！', 'ok');
+      toast('段位图已复制到剪贴板，可以直接 Ctrl+V 粘贴发送！', 'ok');
     } catch {
-      toast('复制受浏览器权限限制，请直接点击「下载高清 PNG」', 'warn');
+      toast('复制受浏览器权限限制，请直接点击「下载」或长按图片保存', 'warn');
     }
   }
 
@@ -2685,10 +2773,11 @@
       }
       regenerateExportPreview();
     });
-    [el.expShowTitles, el.expShowStars, el.expShowSummary, el.expIncludePool, el.expAnonymous].forEach((ctrl) => {
-      ctrl.addEventListener('change', regenerateExportPreview);
+    [el.expQualitySelect, el.expShowTitles, el.expShowStars, el.expShowSummary, el.expIncludePool, el.expAnonymous].forEach((ctrl) => {
+      if (ctrl) ctrl.addEventListener('change', regenerateExportPreview);
     });
     $('downloadPngBtn').addEventListener('click', downloadExportPng);
+    if (el.shareImgBtn) el.shareImgBtn.addEventListener('click', shareExportImage);
     $('copyPngBtn').addEventListener('click', copyExportPngToClipboard);
 
     // Close modals

@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>2026 年度豆瓣观影锐评 · 从夯到拉</title>
-  <link rel="stylesheet" href="/assets/standby-stage.css?v=22" />
-  <link rel="stylesheet" href="/styles.css?v=22" />
+  <link rel="stylesheet" href="/assets/standby-stage.css?v=23" />
+  <link rel="stylesheet" href="/styles.css?v=23" />
 </head>
 <body class="act-idle">
   <div class="bg-ambient" aria-hidden="true"></div>
@@ -616,13 +616,21 @@
     <div class="modal-card modal-export">
       <button type="button" class="modal-close" data-close="exportModal" aria-label="关闭">✕</button>
       <div class="export-header-row">
-        <h2 class="modal-heading" style="margin: 0;">导出高清段位表长图 (2× Retina PNG)</h2>
+        <h2 class="modal-heading" style="margin: 0;">导出高清段位表长图（智能压缩 · 微信直发）</h2>
       </div>
 
       <div class="export-options-bar">
         <label class="compact-export-pill" id="expCompactPill" title="小图标高密度海报墙模式，专为 200~500+ 部重度影迷设计">
           <input type="checkbox" id="expCompact" />
           <span class="compact-pill-text">紧凑小图（500+部）</span>
+        </label>
+        <label class="inline-select-wrap" title="自动将体积控制在微信/手机原图发送安全线内，避免被转为文件发送">
+          <span>压缩模式</span>
+          <select id="expQualitySelect" class="ctrl-select ctrl-select-sm">
+            <option value="share" selected>微信直发 JPG（≤2.8MB 推荐）</option>
+            <option value="lite">超轻快发 JPG（≤1.2MB 省流）</option>
+            <option value="lossless">原画无损 PNG（电脑收藏）</option>
+          </select>
         </label>
         <label class="check-inline">
           <input type="checkbox" id="expShowTitles" checked />
@@ -665,19 +673,24 @@
         <img id="exportPreviewImg" class="export-preview-img hidden" alt="段位表预览图" />
       </div>
 
-      <div class="modal-footer-row">
+      <div class="export-mobile-tip" id="exportMobileTip">
+        手机端可直接<strong>长按上方图片</strong>「保存到相册 / 发送给朋友」，默认智能压缩为 JPG，微信直发不会变成文件。
+      </div>
+
+      <div class="modal-footer-row export-footer-row">
         <span id="exportDimInfo" class="export-dim-info"></span>
         <div class="footer-right">
           <button type="button" id="copyPngBtn" class="btn btn-subtle">复制到剪贴板</button>
-          <button type="button" id="downloadPngBtn" class="btn btn-export">下载高清 PNG</button>
+          <button type="button" id="shareImgBtn" class="btn btn-subtle hidden">分享 / 存相册</button>
+          <button type="button" id="downloadPngBtn" class="btn btn-export">下载分享 JPG</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="/assets/standby-stage.js?v=22"></script>
-  <script src="/assets/loading-stage.js?v=22"></script>
-  <script src="/export.js?v=22"></script>
-  <script src="/app.js?v=22"></script>
+  <script src="/assets/standby-stage.js?v=23"></script>
+  <script src="/assets/loading-stage.js?v=23"></script>
+  <script src="/export.js?v=23"></script>
+  <script src="/app.js?v=23"></script>
 </body>
 </html>
